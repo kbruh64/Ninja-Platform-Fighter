@@ -1,5 +1,6 @@
 /* Minimal software canvas + PNG writer.
    Implements exactly the 2D-context surface MOMIJI CLASH uses: fillRect,
+   put/createImageData, the additive "lighter" composite (the VFX layer),
    save/restore, translate, x-flip scale, rect+clip, and drawImage (3- and
    9-arg). Lets the game be rendered and inspected outside a browser. */
 const fs = require('fs'), zlib = require('zlib');
@@ -58,7 +59,7 @@ function makeCanvas(w, h, opts = {}) {
   const paint = opts.paint !== false;
   const onBad = opts.onBad || (() => {});
   const buf = paint ? new Uint8ClampedArray(w * h * 4) : null;
-  const st = { alpha: 1, fill: '#000', tx: 0, ty: 0, sx: 1, c0: 0, c1: 0, c2: w, c3: h };
+  const st = { alpha: 1, fill: '#000', op: 'source-over', tx: 0, ty: 0, sx: 1, c0: 0, c1: 0, c2: w, c3: h };
   const stack = [];
   const cvs = { width: w, height: h, __buf: buf, getContext() { return ctx; } };
   const MX = x => st.tx + st.sx * x, MY = y => st.ty + y;
@@ -68,6 +69,7 @@ function makeCanvas(w, h, opts = {}) {
     canvas: cvs, _p: null,
     get fillStyle() { return st.fill; }, set fillStyle(v) { st.fill = v; },
     get globalAlpha() { return st.alpha; }, set globalAlpha(v) { st.alpha = v; },
+    get globalCompositeOperation() { return st.op; }, set globalCompositeOperation(v) { st.op = v; },
     imageSmoothingEnabled: false,
     save() { stack.push({ ...st }); },
     restore() { const s = stack.pop(); if (s) Object.assign(st, s); },
@@ -98,6 +100,17 @@ function makeCanvas(w, h, opts = {}) {
         buf[i + 2] += (b - buf[i + 2]) * a; buf[i + 3] = 255;
       }
     },
+    createImageData(iw, ih) { return { width: iw, height: ih, data: new Uint8ClampedArray(iw * ih * 4) }; },
+    /* replaces pixels outright, ignoring alpha, transform and clip -- as the real one does */
+    putImageData(img, dx, dy) {
+      if (!paint) return;
+      for (let yy = 0; yy < img.height; yy++) for (let xx = 0; xx < img.width; xx++) {
+        const tx = dx + xx, ty = dy + yy;
+        if (tx < 0 || ty < 0 || tx >= w || ty >= h) continue;
+        const si = (yy * img.width + xx) * 4, di = (ty * w + tx) * 4;
+        buf[di] = img.data[si]; buf[di + 1] = img.data[si + 1]; buf[di + 2] = img.data[si + 2]; buf[di + 3] = img.data[si + 3];
+      }
+    },
     drawImage(img, a1 = 0, a2 = 0, a3, a4, a5, a6) {
       if (!paint || !img || !img.__buf) return;
       const src = img.__buf, iw = img.width, ih = img.height;
@@ -112,9 +125,14 @@ function makeCanvas(w, h, opts = {}) {
         if (src[si + 3] === 0) continue;
         const tx = Math.round(MX(dx + xx + (st.sx < 0 ? 1 : 0))), ty = Math.round(MY(dy + yy));
         if (tx < st.c0 || ty < st.c1 || tx >= st.c2 || ty >= st.c3 || tx < 0 || ty < 0 || tx >= w || ty >= h) continue;
-        const di = (ty * w + tx) * 4, al = st.alpha;
-        buf[di] += (src[si] - buf[di]) * al; buf[di + 1] += (src[si + 1] - buf[di + 1]) * al;
-        buf[di + 2] += (src[si + 2] - buf[di + 2]) * al; buf[di + 3] = 255;
+        const di = (ty * w + tx) * 4, al = st.alpha * src[si + 3] / 255;
+        if (st.op === 'lighter') {           // additive: how the VFX layer's light lands
+          buf[di] += src[si] * al; buf[di + 1] += src[si + 1] * al; buf[di + 2] += src[si + 2] * al;
+        } else {
+          buf[di] += (src[si] - buf[di]) * al; buf[di + 1] += (src[si + 1] - buf[di + 1]) * al;
+          buf[di + 2] += (src[si + 2] - buf[di + 2]) * al;
+        }
+        buf[di + 3] = 255;
       }
     }
   };

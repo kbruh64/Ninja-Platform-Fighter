@@ -6,7 +6,9 @@ attacks and four specials per fighter.** Ninjas and samurai, at sunset, in
 falling maple leaves.
 
 One file, no dependencies, no build step, no assets to load — every pixel is
-drawn procedurally at runtime.
+drawn procedurally at runtime. Every hit, swing, blast and spell is a
+[pixelfx](https://github.com/patch-gg/pixelfx) effect, bundled into the same
+file (see [Visual effects](#visual-effects)).
 
 ```
 open index.html          # …or just double-click it
@@ -305,6 +307,66 @@ comes out when a smash could not. Run `node tools/ko-table.js` for live numbers.
 
 ---
 
+## Visual effects
+
+Everything that flashes, flies or bursts is drawn with
+[pixelfx](https://github.com/patch-gg/pixelfx), a library of code-drawn pixel
+art effects: no images, each effect a function of time that draws into a
+colour buffer and an additive light buffer. The 30 the game uses are bundled
+into `index.html` itself (section 0 of the script), so it still loads nothing.
+
+| Event | Effect | |
+|---|---|---|
+| a clean hit / a launching hit | `impacts/hit-spark` / `impacts/crit-hit` | aimed along the launch, sparks bounce on the real deck; ice-tinted for chill moves, green for drains |
+| weapon swings | `melee/sword-slash`, `spin-slash`, `thrust` | sized from each move's hitbox, tinted with the fighter's accent, tipped to the swing's direction |
+| up smashes, Yuki's claws | `melee/uppercut`, `claw-swipe` | the big arcs are kept for smashes |
+| stomps, quakes, hard landings, Numa's eruption | `impacts/heavy-landing` | |
+| fire / ripple moves | `impacts/blunt-hit` | fire palette / the fighter's accent |
+| shield hit, counter, armour clank | `shield-block`, `parry`, `ricochet` | |
+| shield break | `crit-hit` (ice) + `status/stunned` | dizzy stars stay over the head for the whole stun |
+| K.O. | `explosions/plasma-explosion` | in the fallen fighter's colour |
+| respawn | `spawn/respawn-beam` | wraps the fighter's real silhouette |
+| Shunpo, Changeling swap | `arcane/blink-out` / `blink-in` | |
+| smash / Iai charge | `arcane/spell-charge` | follows the hand while held |
+| ultra, Kagura's mask flip | `arcane/mana-burst` | |
+| smoke veil, silt cloud, grab escape, doll summon, fox leap | `spawn/poof` | |
+| arrows, foxfire, frost, mud | `projectiles/arrow`, `fire/fireball`, `ice/ice-lance` | ride the projectile and turn with its heading; `water/splash`, `snowflake-burst` where they land |
+| boss phase / boss down | `explosions/implosion` + `status/rage` / `big-explosion` | the rage aura stays on for the rest of the fight |
+| results | `ui/confetti`, `explosions/firework-burst` | not when the boss wins |
+
+How it is wired (section 6b, the **VFX layer**):
+
+- **Two passes.** Effects draw into one 480×270 frame twice a render: `back`
+  (far halves of rings, floor marks) before the fighters, `front` after them.
+  Each pass lands the colour buffer as ordinary pixels and then the light
+  buffer with `'lighter'`, so glow brightens whatever arena it is over.
+- **Game clock.** One 1/60 s step per update: global hit-stop and pause
+  freeze effects with everything else, and a hit spark holds its contact
+  frame through up to 4 frames of the hit's own hitlag.
+- **Real bodies.** Effects that wrap a body (respawn, blink, stun, rage) get
+  the fighter's own silhouette, captured by running the puppet renderer once
+  with `fillRect` recorded instead of painted — not pixelfx's stock mannequin.
+- **Own seeds.** Effects draw their seeds from their own counter, never from
+  `Math.random`, so they cannot change what the CPU does.
+- **Budget.** At most 48 live; frequent ones carry a per-effect cap. Measured
+  over mashed CPU-vs-CPU matches the layer costs ~1–2.5 ms a frame.
+
+The tiny 1–2px particles (running dust, ember trails, frost breath) and the
+leaves, snow, rain and ash of each arena are still the game's own: pixelfx's
+weather effects are whole 320×180 scenes with their own sky and floor, not
+overlays for an arena that already has a backdrop.
+
+**Changing effects.** The list lives in `tools/build-pixelfx.mjs`. With a
+pixelfx checkout next to this repo (`git clone
+https://github.com/patch-gg/pixelfx ../pixelfx && cd ../pixelfx && npm
+install`), edit the list and run `node tools/build-pixelfx.mjs`; it rewrites
+only the block between the `@pixelfx-bundle` markers. Then
+`node tools/vfx-sheet.js` stages every mapped event between two still fighters
+in a real arena and writes a contact sheet to `shots/vfx-sheet.png` — judge
+changes there, at the size they actually play at.
+
+---
+
 ## Arenas
 
 Pick one with `ARENA` on the title screen. Each has its own layout, deck
@@ -400,7 +462,7 @@ index.html                      the entire game
 AI_ASSET_PIPELINE.md            swapping in AI-generated art (see below)
 art/pose-reference/             exported conditioning sheets + ART.load metas
 shots/                          rendered screenshots
-tools/                          dev/verification scripts (Node, no deps)
+tools/                          dev/verification scripts (Node, no deps; build-pixelfx needs a pixelfx checkout)
 ```
 
 ### Tools
@@ -416,6 +478,8 @@ shipping code rather than a copy.
 | `node tools/ko-table.js` | balance table of true KO percentages per move |
 | `node tools/screenshots.js` | renders the game to `shots/*.png` |
 | `node tools/export-pose-sheets.js` | exports sprite-sheet conditioning images (`CELL=64` to change cell size) |
+| `node tools/vfx-sheet.js [filter]` | contact sheet of every pixelfx effect the game fires, staged in an arena → `shots/vfx-sheet.png` |
+| `node tools/build-pixelfx.mjs` | re-bundles pixelfx's core and the listed effects into `index.html` |
 
 ### Tuning
 
@@ -437,3 +501,12 @@ touching engine code. See **[AI_ASSET_PIPELINE.md](AI_ASSET_PIPELINE.md)** —
 it covers the `ART.load` hook, the pose-sheet exporter that produces
 grid-correct ControlNet conditioning images, which tool to use for each asset
 slot, and which categories from that list this project should ignore.
+
+---
+
+## Credits
+
+Visual effects: [pixelfx](https://github.com/patch-gg/pixelfx), MIT License,
+Copyright (c) 2026 Patch. Parts of it adapt Sprite Fusion's open-source pixel
+art VFX (https://www.spritefusion.com/pixel-art-vfx), MIT License, Copyright
+(c) 2026 Hugo Duprez. Both notices travel with the bundled code in `index.html`.
