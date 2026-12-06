@@ -31,6 +31,7 @@ export const EFFECTS = [
   'melee/claw-swipe',
   // projectiles and their ends
   'projectiles/arrow', 'fire/fireball', 'ice/ice-lance', 'water/splash', 'ice/snowflake-burst',
+  'projectiles/energy-disc', 'projectiles/plasma-shot', 'nature/toxic-puddle', 'holy/divine-shield',
   // blasts, smoke and ground
   'explosions/plasma-explosion', 'explosions/implosion',
   'explosions/firework-burst', 'explosions/big-explosion',

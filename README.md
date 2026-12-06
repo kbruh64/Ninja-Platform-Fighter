@@ -39,12 +39,18 @@ layered: transient, body and ring.
 | Move / aim     | `A` `D`  | `←` `→` |
 | Jump           | `W`      | `↑` |
 | Crouch, fast-fall, drop through | `S` | `↓` |
-| Attack         | `F`      | `,` |
-| Special        | `G`      | `.` |
-| Shield         | `H`      | `/` |
+| Attack         | `J` (or `F`) | `,` (or `Num 1`) |
+| Special        | `K` (or `G`) | `.` (or `Num 2`) |
+| Shield         | `L` (or `H`) | `/` (or `Num 3`) |
 | Pause          | `Esc`    | `Enter` |
 
-Every key is rebindable from **CONTROLS** on the title screen.
+Solo, play two-handed: WASD under the left hand, `J` `K` `L` under the right.
+Two players at one keyboard use the second set in brackets, so P1 stays on the
+left half (WASD + `F` `G` `H`) and P2 on the right (arrows + `,` `.` `/`, or
+arrows with the left hand and `Num 1` `2` `3` with the right).
+
+Every key is rebindable from **CONTROLS** on the title screen; the second set
+is fixed, and a key you bind to anything stops working as an alternate.
 
 ### Move list
 

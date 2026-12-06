@@ -76,6 +76,20 @@ const ROWS = [
       g.spawnProj(A, 'arrow', 190, 170, 6, -0.4, {}); g.spawnProj(A, 'flame', 240, 186, 2.4, 0, { big: 0 }); return [216, 176]; }],
   ['proj frost/mud', () => { const [A] = stage('yuki');
       g.spawnProj(A, 'frost', 190, 170, 3, 0.5, {}); g.spawnProj(A, 'mud', 240, 176, 2.6, -1, {}); return [216, 176]; }],
+  ['proj shuriken/wave', () => { const [A] = stage('kaede', 'shuten');
+      g.spawnProj(A, 'shuriken', 190, 176, 4.6, 0, {});
+      g.spawnProj(g.fighters[1], 'wave', 260, 182, -3.6, 0, { big: 0.6 }); return [226, 176]; }],
+  ['proj feather/skewer', () => { stage('karasu');
+      g.spawnProj(g.fighters[0], 'feather', 190, 172, 4, -0.3, {});
+      g.spawnProj(g.fighters[0], 'skewer', 200, 186, 5, 0, {}); return [226, 176]; }],
+  ['proj ofuda/ward', () => { const [A] = stage('akane');
+      g.spawnProj(A, 'ofuda', 190, 176, 2.8, 0, {});
+      g.spawnProj(A, 'ofuda', 246, 180, 0, 0, { ward: true, life: 240 }); return [226, 176]; }],
+  ['proj bog/chain', () => { stage('numa');
+      g.spawnProj(g.fighters[0], 'mud', 240, 194, 0, 0, { ward: true, life: 240 });
+      g.spawnProj(g.fighters[0], 'chain', 206, 186, 5.4, 0, { life: 26 }); return [226, 176]; }],
+  ['guard counter/store/absorb', () => { const [A, B] = stage('tetsu', 'ishi', 200, 252);
+      g.startMove(A, 'dsp'); g.startMove(B, 'dsp'); return [226, 172]; }],
   ['boss phase', () => { stage('kaede', 'gashadokuro', 150, 260); const B = g.fighters[1]; B.phase = 1;
       g.vfx('explosions/implosion', B.x, B.y - B.def.h * 0.5, { palette: g.vfxRamp(B.def.pal.accent, 8) });
       g.vfxOn(B, 'status/rage', {}, b => b.phase > 0); return [256, 160]; }],
